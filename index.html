@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>消費獎賞計算器</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts Noto Sans TC 確保繁體中文顯示清晰 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"PingFang TC"', '"Microsoft JhengHei"', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBlue: {
+                            DEFAULT: '#2563EB',
+                            hover: '#1D4ED8',
+                            light: '#EFF6FF',
+                            border: '#BFDBFE',
+                            bg: '#F8FAFC'
+                        },
+                        brandOrange: {
+                            DEFAULT: '#F97316',
+                            hover: '#EA580C',
+                            light: '#FFF7ED',
+                            border: '#FED7AA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏原生數字輸入框的上下箭頭，保持介面簡潔 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* 等寬數字對齊 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-brandBlue-bg text-slate-800 font-sans min-h-screen flex flex-col justify-between antialiased selection:bg-brandBlue-light selection:text-brandBlue">
+
+    <!-- 頂部標題與操作列 -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <!-- 簡潔平面計算機圖示 -->
+                <div class="w-10 h-10 rounded-xl bg-brandBlue text-white flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">消費獎賞計算器</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">輸入各支付平台的三筆數目，即時計算獎賞小計與對應消費金額（小計 × 3）</p>
+                </div>
+            </div>
+
+            <!-- 頂部狀態與全部重設按鈕 -->
+            <div class="flex items-center gap-2.5">
+                <span id="save-status" class="text-xs text-slate-400 transition-opacity duration-300 opacity-0">已自動儲存</span>
+                <button type="button" id="btn-reset-open" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-brandOrange bg-brandOrange-light border border-brandOrange-border hover:bg-brandOrange hover:text-white transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-brandOrange/40 cursor-pointer">
+                    全部重設 / 清除
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要計算列表區 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-grow">
+        
+        <!-- 桌面版表頭說明 (手機版隱藏) -->
+        <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-5 py-3 mb-2.5 text-sm font-semibold text-brandBlue bg-brandBlue-light rounded-xl border border-brandBlue-border">
+            <div class="col-span-2 flex items-center">支付項目</div>
+            <div class="col-span-2 text-center">數目 1</div>
+            <div class="col-span-2 text-center">數目 2</div>
+            <div class="col-span-2 text-center">數目 3</div>
+            <div class="col-span-2 text-right pr-1">獎賞小計</div>
+            <div class="col-span-2 text-right pr-1 text-brandOrange">消費金額 (×3)</div>
+        </div>
+
+        <!-- 9 個支付項目容器 -->
+        <div id="items-container" class="space-y-3">
+            <!-- 由 JavaScript 動態渲染 9 個項目 -->
+        </div>
+
+    </main>
+
+    <!-- 頁面底部總結區塊 -->
+    <footer class="bg-white border-t border-slate-200/80 sticky bottom-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-3">
+                <span class="text-base sm:text-lg font-bold text-slate-800">全部項目總結</span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-brandBlue-light text-brandBlue border border-brandBlue-border font-semibold">共 9 項</span>
+            </div>
+            
+            <!-- 右側（手機版為下方）上下排列：獎賞總金額 與 消費總金額 -->
+            <div class="flex flex-col gap-2 w-full sm:w-auto sm:min-w-[300px]">
+                <!-- 1. 獎賞總金額 -->
+                <div class="flex items-baseline justify-between gap-4 bg-brandBlue-light border border-brandBlue-border px-4 py-2 rounded-xl">
+                    <span class="text-xs sm:text-sm font-semibold text-brandBlue">獎賞總金額</span>
+                    <span id="grand-total" class="text-xl sm:text-2xl font-bold text-brandBlue tabular-nums tracking-tight">0</span>
+                </div>
+                <!-- 2. 消費總金額 (獎賞總金額 × 3) -->
+                <div class="flex items-baseline justify-between gap-4 bg-brandOrange-light border border-brandOrange-border px-4 py-2 rounded-xl">
+                    <span class="text-xs sm:text-sm font-semibold text-brandOrange">消費總金額 (×3)</span>
+                    <span id="grand-spend-total" class="text-xl sm:text-2xl font-bold text-brandOrange tabular-nums tracking-tight">0</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 自訂確認清除對話框 (避免使用原生 confirm/alert) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[1px]">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-brandOrange-light text-brandOrange border border-brandOrange-border flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h2 class="text-lg font-bold text-slate-800">確認清除所有數值？</h2>
+            </div>
+            <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                此操作將會清空全部 9 個項目的輸入數值並歸零，且無法復原。確定要繼續嗎？
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button type="button" id="btn-reset-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    取消
+                </button>
+                <button type="button" id="btn-reset-confirm" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brandOrange hover:bg-brandOrange-hover transition-colors cursor-pointer">
+                    確認清除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 嚴格按照順序定義共 9 個支付項目
+        const PAYMENT_ITEMS = [
+            { id: 'mpay', name: 'Mpay' },
+            { id: 'alipay', name: '支付寶' },
+            { id: 'boc', name: 'BOC' },
+            { id: 'icbc', name: 'ICBC' },
+            { id: 'uepay', name: 'Uepay' },
+            { id: 'taifung', name: '大豐' },
+            { id: 'cgb', name: '廣發' },
+            { id: 'bnu', name: '國際' },
+            { id: 'mpay_yanki', name: 'Mpay Yanki' }
+        ];
+
+        const STORAGE_KEY = 'consumption_reward_calc_9items_v1';
+        let saveTimeout = null;
+
+        /**
+         * 格式化數字：保留最多兩位小數，去除多餘尾隨零，並加上千分位逗號
+         */
+        function formatCleanNumber(num) {
+            if (isNaN(num) || num === 0) return '0';
+            const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+            return rounded.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        /**
+         * 整數分加法：避免 JavaScript 浮點數運算精度誤差
+         */
+        function preciseAdd(numbers) {
+            const sumCents = numbers.reduce((acc, val) => {
+                const parsed = parseFloat(val);
+                if (isNaN(parsed)) return acc;
+                return acc + Math.round(parsed * 100);
+            }, 0);
+            return sumCents / 100;
+        }
+
+        /**
+         * 整數分乘 3：精確計算「獎賞小計 × 3」的消費金額
+         */
+        function preciseMultiplyByThree(amount) {
+            const cents = Math.round(amount * 100);
+            return (cents * 3) / 100;
+        }
+
+        /**
+         * 從 localStorage 讀取儲存的輸入資料
+         */
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                console.error('讀取本地儲存資料失敗:', e);
+                return {};
+            }
+        }
+
+        /**
+         * 將目前所有輸入值儲存至 localStorage
+         */
+        function saveData(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                const statusEl = document.getElementById('save-status');
+                statusEl.classList.remove('opacity-0');
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    statusEl.classList.add('opacity-0');
+                }, 1500);
+            } catch (e) {
+                console.error('儲存資料失敗:', e);
+            }
+        }
+
+        /**
+         * 渲染 9 個項目的自適應介面（支援桌面橫向表格與手機卡片排版）
+         */
+        function renderItems() {
+            const container = document.getElementById('items-container');
+            const savedData = loadSavedData();
+            container.innerHTML = '';
+
+            PAYMENT_ITEMS.forEach((item) => {
+                const itemValues = savedData[item.id] || ['', '', ''];
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200/90 p-4 md:px-5 md:py-3.5 transition-colors hover:border-brandBlue/40';
+                card.dataset.itemId = item.id;
+
+                card.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-2.5 md:items-center">
+                        <!-- 項目名稱與手機版即時計算結果 -->
+                        <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-brandBlue shrink-0"></span>
+                                <span class="text-base sm:text-lg font-bold text-slate-800">${item.name}</span>
+                            </div>
+                            <!-- 手機版小計與消費金額標籤 -->
+                            <div class="md:hidden flex items-center gap-1.5">
+                                <div class="flex items-baseline gap-1 bg-brandBlue-light px-2.5 py-1 rounded-lg border border-brandBlue-border">
+                                    <span class="text-[11px] text-brandBlue font-semibold">小計</span>
+                                    <span id="subtotal-mobile-${item.id}" class="text-sm font-bold text-brandBlue tabular-nums">0</span>
+                                </div>
+                                <div class="flex items-baseline gap-1 bg-brandOrange-light px-2.5 py-1 rounded-lg border border-brandOrange-border">
+                                    <span class="text-[11px] text-brandOrange font-semibold">消費</span>
+                                    <span id="spend-mobile-${item.id}" class="text-sm font-bold text-brandOrange tabular-nums">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3 個數字輸入欄位 -->
+                        <div class="md:col-span-6 grid grid-cols-3 gap-2">
+                            ${[0, 1, 2].map(idx => `
+                                <div class="relative">
+                                    <input 
+                                        type="number" 
+                                        inputmode="decimal" 
+                                        step="any"
+                                        min="0"
+                                        placeholder="0"
+                                        aria-label="${item.name} 數目 ${idx + 1}"
+                                        data-item="${item.id}"
+                                        data-index="${idx}"
+                                        value="${itemValues[idx] !== undefined ? itemValues[idx] : ''}"
+                                        class="calc-input w-full min-h-[46px] md:min-h-[42px] px-3 py-2 text-right text-base font-medium text-slate-800 bg-brandBlue-bg border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brandBlue focus:ring-2 focus:ring-brandBlue/20 transition-all tabular-nums"
+                                    />
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 桌面版：獎賞小計 -->
+                        <div class="hidden md:flex md:col-span-2 items-center justify-end">
+                            <div class="inline-flex items-baseline justify-end w-full px-3 py-2 rounded-xl bg-brandBlue-light border border-brandBlue-border">
+                                <span id="subtotal-desktop-${item.id}" class="text-base font-bold text-brandBlue tabular-nums truncate">0</span>
+                            </div>
+                        </div>
+
+                        <!-- 桌面版：消費金額 (小計 × 3) -->
+                        <div class="hidden md:flex md:col-span-2 items-center justify-end">
+                            <div class="inline-flex items-baseline justify-end w-full px-3 py-2 rounded-xl bg-brandOrange-light border border-brandOrange-border">
+                                <span id="spend-desktop-${item.id}" class="text-base font-bold text-brandOrange tabular-nums truncate">0</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        /**
+         * 即時重新計算所有單項小計、單項消費金額，以及底部總金額與消費總金額
+         */
+        function recalculateAll(shouldSave = true) {
+            const currentData = {};
+            const allSubtotals = [];
+
+            PAYMENT_ITEMS.forEach((item) => {
+                const inputs = document.querySelectorAll(`.calc-input[data-item="${item.id}"]`);
+                const rawValues = [];
+                const numericValues = [];
+
+                inputs.forEach((input) => {
+                    const valStr = input.value.trim();
+                    rawValues.push(valStr);
+                    const num = parseFloat(valStr);
+                    numericValues.push(isNaN(num) ? 0 : num);
+                });
+
+                currentData[item.id] = rawValues;
+
+                // 計算單項「獎賞小計」與「消費金額 (×3)」
+                const itemSubtotal = preciseAdd(numericValues);
+                const itemSpend = preciseMultiplyByThree(itemSubtotal);
+                allSubtotals.push(itemSubtotal);
+
+                const formattedSubtotal = formatCleanNumber(itemSubtotal);
+                const formattedSpend = formatCleanNumber(itemSpend);
+
+                // 同步更新桌面版與手機版顯示數值
+                const desktopSubEl = document.getElementById(`subtotal-desktop-${item.id}`);
+                const mobileSubEl = document.getElementById(`subtotal-mobile-${item.id}`);
+                const desktopSpendEl = document.getElementById(`spend-desktop-${item.id}`);
+                const mobileSpendEl = document.getElementById(`spend-mobile-${item.id}`);
+
+                if (desktopSubEl) desktopSubEl.textContent = formattedSubtotal;
+                if (mobileSubEl) mobileSubEl.textContent = formattedSubtotal;
+                if (desktopSpendEl) desktopSpendEl.textContent = formattedSpend;
+                if (mobileSpendEl) mobileSpendEl.textContent = formattedSpend;
+            });
+
+            // 計算全部 9 項的「獎賞總金額」與「消費總金額 (×3)」
+            const grandTotal = preciseAdd(allSubtotals);
+            const grandSpendTotal = preciseMultiplyByThree(grandTotal);
+
+            const grandTotalEl = document.getElementById('grand-total');
+            const grandSpendTotalEl = document.getElementById('grand-spend-total');
+
+            if (grandTotalEl) grandTotalEl.textContent = formatCleanNumber(grandTotal);
+            if (grandSpendTotalEl) grandSpendTotalEl.textContent = formatCleanNumber(grandSpendTotal);
+
+            if (shouldSave) {
+                saveData(currentData);
+            }
+        }
+
+        /**
+         * 綁定輸入、鍵盤跳轉與重設視窗事件
+         */
+        function bindEvents() {
+            const container = document.getElementById('items-container');
+
+            // 即時輸入監聽
+            container.addEventListener('input', (e) => {
+                if (e.target.classList.contains('calc-input')) {
+                    if (parseFloat(e.target.value) < 0) {
+                        e.target.value = Math.abs(parseFloat(e.target.value));
+                    }
+                    recalculateAll(true);
+                }
+            });
+
+            // 按 Enter 鍵自動跳至下一個輸入框
+            container.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.target.classList.contains('calc-input')) {
+                    e.preventDefault();
+                    const allInputs = Array.from(document.querySelectorAll('.calc-input'));
+                    const currentIndex = allInputs.indexOf(e.target);
+                    if (currentIndex > -1 && currentIndex < allInputs.length - 1) {
+                        allInputs[currentIndex + 1].focus();
+                        allInputs[currentIndex + 1].select();
+                    }
+                }
+            });
+
+            // 自訂重設確認對話框控制
+            const modal = document.getElementById('reset-modal');
+            const btnOpen = document.getElementById('btn-reset-open');
+            const btnCancel = document.getElementById('btn-reset-cancel');
+            const btnConfirm = document.getElementById('btn-reset-confirm');
+
+            btnOpen.addEventListener('click', () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            btnCancel.addEventListener('click', closeModal);
+
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            btnConfirm.addEventListener('click', () => {
+                const allInputs = document.querySelectorAll('.calc-input');
+                allInputs.forEach(input => {
+                    input.value = '';
+                });
+                recalculateAll(true);
+                closeModal();
+            });
+        }
+
+        // 頁面初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            renderItems();
+            bindEvents();
+            recalculateAll(false);
+        });
+    </script>
+</body>
+</html>
